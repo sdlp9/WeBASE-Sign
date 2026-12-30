@@ -30,7 +30,9 @@ public interface UserDao {
     /**
      * create table tb_user
      */
-    void createTbUser();
+    void createTbUserMysql();
+
+    void createTbUserDm();
 
     void insertUserInfo(UserInfoPo userInfoPo);
 

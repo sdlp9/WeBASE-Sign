@@ -15,20 +15,34 @@
 package com.webank.webase.sign.config;
 
 import com.webank.webase.sign.api.dao.UserDao;
+import lombok.Data;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.ibatis.session.SqlSessionFactory;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
-import lombok.Data;
 
 @Data
+@Slf4j
 @Configuration
 public class TableInitConfig implements InitializingBean {
 
     @Autowired
     private UserDao userDao;
 
+    @Autowired
+    private SqlSessionFactory sqlSessionFactory;
+
     @Override
     public void afterPropertiesSet() {
-        userDao.createTbUser();
+        String databaseId = sqlSessionFactory.getConfiguration().getDatabaseId();
+        if ("dm".equals(databaseId)) {
+            userDao.createTbUserDm();
+        } else if ("mysql".equals(databaseId)) {
+            userDao.createTbUserMysql();
+        } else {
+            throw new IllegalStateException("Unsupported databaseId=" + databaseId);
+        }
+        log.info("tb_user ready, databaseId={}", databaseId);
     }
 }

@@ -15,11 +15,18 @@
  */
 package com.webank.webase.sign;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.ibatis.mapping.DatabaseIdProvider;
 import org.mybatis.spring.annotation.MapperScan;
+import org.mybatis.spring.boot.autoconfigure.SqlSessionFactoryBeanCustomizer;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cache.annotation.EnableCaching;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.PropertySource;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import springfox.documentation.swagger2.annotations.EnableSwagger2;
 
@@ -31,11 +38,37 @@ import springfox.documentation.swagger2.annotations.EnableSwagger2;
 @EnableCaching
 @EnableScheduling
 @SpringBootApplication
+@PropertySource("classpath:sign-defaults.properties")
 @MapperScan("com.webank.webase.sign")
 public class Application {
 
     public static void main(String[] args) {
       SpringApplication.run(Application.class, args);
         log.info("main run success...");
+    }
+
+    @Bean
+    public SqlSessionFactoryBeanCustomizer signMapperLocations() {
+        // Older deployments still point to conf/mapper/*.xml.
+        return factory -> factory.setMapperLocations(new ClassPathResource("mybatis/UserDao.xml"));
+    }
+
+    @Bean
+    public DatabaseIdProvider databaseIdProvider() {
+        return dataSource -> {
+            try (Connection connection = dataSource.getConnection()) {
+                String url = connection.getMetaData().getURL();
+                String databaseId;
+                if (url != null && url.startsWith("jdbc:dm:")) {
+                    databaseId = "dm";
+                } else if (url != null && url.startsWith("jdbc:mysql:")) {
+                    databaseId = "mysql";
+                } else {
+                    throw new SQLException("Unsupported JDBC URL, expected jdbc:dm: or jdbc:mysql:");
+                }
+                log.info("MyBatis databaseId={}", databaseId);
+                return databaseId;
+            }
+        };
     }
 }

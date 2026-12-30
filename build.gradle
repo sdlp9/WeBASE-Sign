@@ -87,6 +87,7 @@ dependencies {
         // 不需要连接节点，因此去除
         exclude group: "org.fisco-bcos", module: 'netty-sm-ssl-context'
     }
+    runtime 'com.dameng:DmJdbcDriver8:8.1.4.181'
     compile 'org.slf4j:jcl-over-slf4j:1.7.30'
     compile 'org.apache.commons:commons-lang3:3.6'
     compile "org.bouncycastle:bcprov-jdk15on:1.69"
@@ -123,12 +124,12 @@ clean {
 jar {
 	destinationDir file('dist/apps')
 	archiveName project.name + '.jar'
-	exclude '**/*.xml'
-	exclude '**/*.properties'
+	exclude { it.name.endsWith('.xml') && it.path != 'mybatis/UserDao.xml' }
+	exclude { it.name.endsWith('.properties') && it.name != 'sign-defaults.properties' }
 
     doLast {
         copy {
-            from file('src/main/resources/')
+            from('src/main/resources/') { exclude 'sign-defaults.properties', 'mybatis/**' }
             into 'dist/conf_template'
         }
 		copy {
